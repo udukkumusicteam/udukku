@@ -6,6 +6,7 @@ import BrandIcon from '../components/BrandIcon';
 import { contactMessagesService } from '../services/supabase';
 import { SITE } from '../data/mockData';
 import WaveDivider from '../components/WaveDivider';
+import { useFormProtection } from '../components/FormProtection';
 
 const initial = { name: '', phone: '', email: '', subject: '', message: '' };
 
@@ -13,25 +14,32 @@ export default function Contact() {
   const [form, setForm] = useState(initial);
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const formProtection = useFormProtection();
 
   const onChange = (k) => (e) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const submit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     if (!form.name || !form.phone || !form.email || !form.message) {
       toast.error('Name, WhatsApp number, email, and message are required.');
       return;
     }
     setLoading(true);
     try {
-      await contactMessagesService.create(form);
+      await contactMessagesService.create({
+        ...form,
+        captchaToken: formProtection.captchaToken,
+        honeypot: formProtection.honeypot,
+      });
       setForm(initial);
       setSent(true);
       toast.success('Message sent. Expect a reply within a day.');
     } catch (err) {
       toast.error(err.message || 'Something went wrong.');
     } finally {
+      formProtection.reset();
       setLoading(false);
     }
   };
@@ -197,6 +205,8 @@ export default function Contact() {
                 />
               </Field>
             </div>
+
+            {formProtection.fields}
 
             <button
               type="submit"

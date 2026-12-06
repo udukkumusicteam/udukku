@@ -18,20 +18,30 @@ const throwIfError = (error, action) => {
 
 const nonEmpty = (v) => (v === undefined || v === '' ? null : v);
 
-// Generate the booking reference locally so the public form does not need to
-// read the inserted row back from Supabase.
-const createUuid = () => {
-  if (typeof globalThis.crypto?.randomUUID === 'function') {
-    return globalThis.crypto.randomUUID();
+async function invokePublicForm(formType, payload, captchaToken, honeypot) {
+  if (!captchaToken) {
+    throw new Error('Please complete the security check before submitting.');
   }
 
-  const bytes = new Uint8Array(16);
-  globalThis.crypto.getRandomValues(bytes);
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-};
+  const { data, error } = await supabase.functions.invoke('submit-public-form', {
+    body: { formType, payload, captchaToken, honeypot },
+  });
+
+  if (error) {
+    let serverMessage;
+    if (error.context && typeof error.context.clone === 'function') {
+      const responseBody = await error.context.clone().json().catch(() => null);
+      serverMessage = responseBody?.error;
+    }
+    throw new Error(serverMessage || error.message || 'Something went wrong. Please try again.');
+  }
+
+  if (!data?.ok) {
+    throw new Error(data?.error || 'Something went wrong. Please try again.');
+  }
+
+  return data.record || null;
+}
 
 /* ================================================================== */
 /*  1. session_bookings                                                */
@@ -39,62 +49,47 @@ const createUuid = () => {
 
 export const sessionBookingsService = {
   /** Reserve My Free Session (main booking form) */
-  async createMainBooking({ name, email, phone, instrument, experience, preferredDate, preferredTime, notes }) {
+  async createMainBooking({ name, email, phone, instrument, experience, preferredDate, preferredTime, notes, captchaToken, honeypot }) {
     if (!name || (!email && !phone)) {
       throw new Error('Name and a contact (email or phone) are required');
     }
-    const id = createUuid();
-    const { error } = await supabase
-      .from('session_bookings')
-      .insert({
-        id,
-        form_type: 'main_booking',
+    return invokePublicForm(
+      'main_booking',
+      {
         name,
         email: nonEmpty(email),
         phone: nonEmpty(phone),
         instrument: nonEmpty(instrument),
         experience: nonEmpty(experience),
-        preferred_date: nonEmpty(preferredDate),
-        preferred_time: nonEmpty(preferredTime),
+        preferredDate: nonEmpty(preferredDate),
+        preferredTime: nonEmpty(preferredTime),
         notes: nonEmpty(notes),
-      });
-    throwIfError(error, 'createMainBooking');
-    return { id };
+      },
+      captchaToken,
+      honeypot,
+    );
   },
 
   /** Start Your Riyaz (Udukku Music Room) */
-  async createUMR({ name, whatsapp, location, frequency, preferredTime, notes }) {
+  async createUMR({ name, whatsapp, location, frequency, preferredTime, notes, captchaToken, honeypot }) {
     if (!name || !whatsapp) throw new Error('Name and WhatsApp number are required');
-    const { error } = await supabase
-      .from('session_bookings')
-      .insert({
-        form_type: 'umr',
-        name,
-        // The UMR form collects `whatsapp`; the column is `phone`.
-        phone: whatsapp,
-        location: nonEmpty(location),
-        frequency: nonEmpty(frequency),
-        preferred_time: nonEmpty(preferredTime),
-        notes: nonEmpty(notes),
-      });
-    throwIfError(error, 'createUMR');
+    return invokePublicForm(
+      'umr',
+      { name, whatsapp, location, frequency, preferredTime, notes: nonEmpty(notes) },
+      captchaToken,
+      honeypot,
+    );
   },
 
   /** Music Meditation · Individual & Group Wellness */
-  async createMMIndividual({ name, email, phone, plan, goals, notes }) {
+  async createMMIndividual({ name, email, phone, plan, goals, notes, captchaToken, honeypot }) {
     if (!name || !email) throw new Error('Name and email are required');
-    const { error } = await supabase
-      .from('session_bookings')
-      .insert({
-        form_type: 'mm_individual',
-        name,
-        email,
-        phone: nonEmpty(phone),
-        plan: nonEmpty(plan),
-        goals: nonEmpty(goals),
-        notes: nonEmpty(notes),
-      });
-    throwIfError(error, 'createMMIndividual');
+    return invokePublicForm(
+      'mm_individual',
+      { name, email, phone: nonEmpty(phone), plan, goals: nonEmpty(goals), notes: nonEmpty(notes) },
+      captchaToken,
+      honeypot,
+    );
   },
 
   async list() {
@@ -138,20 +133,22 @@ export const sessionBookingsService = {
 /* ================================================================== */
 
 export const corporateBookingsService = {
-  async create({ contactName, workEmail, companyName, teamSize, goals }) {
+  async create({ contactName, workEmail, companyName, teamSize, goals, captchaToken, honeypot }) {
     if (!contactName || !workEmail || !companyName) {
       throw new Error('Contact name, work email and company name are required');
     }
-    const { error } = await supabase
-      .from('corporate_bookings')
-      .insert({
-        contact_name: contactName,
-        work_email: workEmail,
-        company_name: companyName,
-        team_size: nonEmpty(teamSize),
+    return invokePublicForm(
+      'corporate',
+      {
+        contactName,
+        workEmail,
+        companyName,
+        teamSize: nonEmpty(teamSize),
         goals: nonEmpty(goals),
-      });
-    throwIfError(error, 'corporate_bookings.create');
+      },
+      captchaToken,
+      honeypot,
+    );
   },
 
   async list() {
@@ -189,21 +186,16 @@ export const corporateBookingsService = {
 /* ================================================================== */
 
 export const contactMessagesService = {
-  async create({ name, phone, email, subject, message }) {
+  async create({ name, phone, email, subject, message, captchaToken, honeypot }) {
     if (!name || !email || !message) {
       throw new Error('Name, email and message are required');
     }
-    const { error } = await supabase
-      .from('contact_messages')
-      .insert({
-        name,
-        // Added: the contact form now collects a WhatsApp number.
-        phone: nonEmpty(phone),
-        email,
-        subject: nonEmpty(subject),
-        message,
-      });
-    throwIfError(error, 'contact_messages.create');
+    return invokePublicForm(
+      'contact',
+      { name, phone: nonEmpty(phone), email, subject: nonEmpty(subject), message },
+      captchaToken,
+      honeypot,
+    );
   },
 
   async list() {
@@ -241,21 +233,16 @@ export const contactMessagesService = {
 /* ================================================================== */
 
 export const cityRequestsService = {
-  async create({ name, email, phone, city, eventInterest }) {
+  async create({ name, email, phone, city, eventInterest, captchaToken, honeypot }) {
     if (!name || !email || !city) {
       throw new Error('Name, email and city are required');
     }
-    const { error } = await supabase
-      .from('city_requests')
-      .insert({
-        name,
-        email,
-        // Added: the "Bring Udukku To You" form now collects a WhatsApp number.
-        phone: nonEmpty(phone),
-        city,
-        event_interest: nonEmpty(eventInterest),
-      });
-    throwIfError(error, 'city_requests.create');
+    return invokePublicForm(
+      'city_request',
+      { name, email, phone: nonEmpty(phone), city, eventInterest: nonEmpty(eventInterest) },
+      captchaToken,
+      honeypot,
+    );
   },
 
   async list() {

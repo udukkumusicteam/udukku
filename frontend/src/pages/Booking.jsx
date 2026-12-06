@@ -5,6 +5,7 @@ import { CheckCircle2, ArrowUpRight } from 'lucide-react';
 import { sessionBookingsService } from '../services/supabase';
 import { INSTRUMENTS } from '../data/mockData';
 import WaveDivider from '../components/WaveDivider';
+import { useFormProtection } from '../components/FormProtection';
 
 const initial = {
   name: '',
@@ -21,12 +22,14 @@ export default function Booking() {
   const [form, setForm] = useState(initial);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(null);
+  const formProtection = useFormProtection();
 
   const onChange = (key) => (e) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const submit = async (e) => {
     e.preventDefault();
+    if (loading) return;
 
     if (!form.name || !form.email || !form.phone) {
       toast.error(
@@ -38,13 +41,18 @@ export default function Booking() {
     setLoading(true);
 
     try {
-      const record = await sessionBookingsService.createMainBooking(form);
+      const record = await sessionBookingsService.createMainBooking({
+        ...form,
+        captchaToken: formProtection.captchaToken,
+        honeypot: formProtection.honeypot,
+      });
       setDone(record);
       setForm(initial);
       toast.success("Session reserved. We'll be in touch shortly.");
     } catch (err) {
       toast.error(err.message || 'Something went wrong. Please try again.');
     } finally {
+      formProtection.reset();
       setLoading(false);
     }
   };
@@ -194,6 +202,8 @@ export default function Booking() {
                 </Field>
               </div>
             </div>
+
+            {formProtection.fields}
 
             <button
               type="submit"

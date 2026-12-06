@@ -14,6 +14,7 @@ import {
 import ServiceHero from '../../components/services/ServiceHero';
 import ServiceCTA from '../../components/services/ServiceCTA';
 import { cityRequestsService } from '../../services/supabase';
+import { useFormProtection } from '../../components/FormProtection';
 import { fetchUpcomingEvents } from '../../data/upcomingEvents';
 
 /* Gallery tiles.
@@ -140,6 +141,7 @@ const useGalleryColumnCount = () => {
 export default function Events() {
   const [loading, setLoading] = useState(false);
   const [ok, setOk] = useState(false);
+  const formProtection = useFormProtection();
   const [form, setForm] = useState({ name: '', phone: '', email: '', city: '', interest: '' });
   const onChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
@@ -175,6 +177,8 @@ export default function Events() {
         email: form.email,
         city: form.city,
         eventInterest: form.interest,
+        captchaToken: formProtection.captchaToken,
+        honeypot: formProtection.honeypot,
       });
       setOk(true);
       setForm({ name: '', phone: '', email: '', city: '', interest: '' });
@@ -182,6 +186,7 @@ export default function Events() {
     } catch (err) {
       toast.error(err.message || 'Something went wrong. Please try again.');
     } finally {
+      formProtection.reset();
       setLoading(false);
     }
   };
@@ -403,6 +408,8 @@ export default function Events() {
                   value={form.interest}
                   onChange={onChange}
                 />
+                {formProtection.fields}
+
                 <div className="md:col-span-2 mt-1">
                   <button
                     type="submit"

@@ -34,6 +34,7 @@ import {
 import ServiceHero from '../../components/services/ServiceHero';
 import ServiceCTA from '../../components/services/ServiceCTA';
 import { sessionBookingsService, corporateBookingsService } from '../../services/supabase';
+import { useFormProtection } from '../../components/FormProtection';
 
 /* --------------------------- CONTENT --------------------------- */
 
@@ -166,6 +167,8 @@ export default function MusicMeditation() {
   const [corp, setCorp] = useState({ name: '', workEmail: '', company: '', team: '', goals: '' });
   const [loading, setLoading] = useState(false);
   const [ok, setOk] = useState(false);
+  const individualProtection = useFormProtection();
+  const corporateProtection = useFormProtection();
 
   const openBooking = (which, plan) => {
     setKind(which);
@@ -177,14 +180,20 @@ export default function MusicMeditation() {
   const submit = async (e) => {
     e.preventDefault();
     if (loading) return;
+
+    const formProtection = kind === 'individual' ? individualProtection : corporateProtection;
+    if (kind === 'individual' && (!ind.name || !ind.email || !ind.phone || !ind.plan)) {
+      toast.error('Please fill in all required fields.');
+      return;
+    }
+    if (kind === 'corporate' && (!corp.name || !corp.workEmail || !corp.company)) {
+      toast.error('Please fill in all required fields.');
+      return;
+    }
+
     setLoading(true);
     try {
       if (kind === 'individual') {
-        if (!ind.name || !ind.email || !ind.phone || !ind.plan) {
-          toast.error('Please fill in all required fields.');
-          setLoading(false);
-          return;
-        }
         const planName = INDIVIDUAL_PLANS.find((p) => p.id === ind.plan)?.name || 'Not selected';
         await sessionBookingsService.createMMIndividual({
           name: ind.name,
@@ -193,20 +202,19 @@ export default function MusicMeditation() {
           plan: ind.plan,
           goals: ind.goals,
           notes: `Plan label: ${planName}`,
+          captchaToken: individualProtection.captchaToken,
+          honeypot: individualProtection.honeypot,
         });
         setInd({ name: '', email: '', phone: '', plan: '', goals: '' });
       } else {
-        if (!corp.name || !corp.workEmail || !corp.company) {
-          toast.error('Please fill in all required fields.');
-          setLoading(false);
-          return;
-        }
         await corporateBookingsService.create({
           contactName: corp.name,
           workEmail: corp.workEmail,
           companyName: corp.company,
           teamSize: corp.team,
           goals: corp.goals,
+          captchaToken: corporateProtection.captchaToken,
+          honeypot: corporateProtection.honeypot,
         });
         setCorp({ name: '', workEmail: '', company: '', team: '', goals: '' });
       }
@@ -219,6 +227,7 @@ export default function MusicMeditation() {
     } catch (err) {
       toast.error(err.message || 'Something went wrong. Please try again.');
     } finally {
+      formProtection.reset();
       setLoading(false);
     }
   };
@@ -400,6 +409,8 @@ export default function MusicMeditation() {
                   onClick={() => {
                     setKind('individual');
                     setOk(false);
+                    individualProtection.reset();
+                    corporateProtection.reset();
                   }}
                 />
                 <KindOption
@@ -409,6 +420,8 @@ export default function MusicMeditation() {
                   onClick={() => {
                     setKind('corporate');
                     setOk(false);
+                    individualProtection.reset();
+                    corporateProtection.reset();
                   }}
                 />
               </div>
@@ -436,6 +449,7 @@ export default function MusicMeditation() {
                   setForm={setInd}
                   loading={loading}
                   onSubmit={submit}
+                  securityFields={individualProtection.fields}
                 />
               ) : (
                 <CorporateForm
@@ -443,6 +457,7 @@ export default function MusicMeditation() {
                   setForm={setCorp}
                   loading={loading}
                   onSubmit={submit}
+                  securityFields={corporateProtection.fields}
                 />
               )}
             </div>
@@ -746,7 +761,7 @@ const KindOption = ({ selected, label, onClick, testid }) => (
 );
 
 /* ----- Individual form (light) ----- */
-const IndividualForm = ({ form, setForm, loading, onSubmit }) => {
+const IndividualForm = ({ form, setForm, loading, onSubmit, securityFields }) => {
   const on = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
   return (
     <form
@@ -777,6 +792,7 @@ const IndividualForm = ({ form, setForm, loading, onSubmit }) => {
       </label>
       <LightTextarea label="Your Wellness Goals" name="goals" value={form.goals} onChange={on} rows={3} placeholder="e.g. reduce stress, improve focus, sleep better" testid="ind-field-goals" />
       <WhatHappensNext />
+      {securityFields}
       <div className="md:col-span-2 mt-1 text-center md:text-left">
         <button
           type="submit"
@@ -792,7 +808,7 @@ const IndividualForm = ({ form, setForm, loading, onSubmit }) => {
   );
 };
 
-const CorporateForm = ({ form, setForm, loading, onSubmit }) => {
+const CorporateForm = ({ form, setForm, loading, onSubmit, securityFields }) => {
   const on = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
   return (
     <form
@@ -806,6 +822,7 @@ const CorporateForm = ({ form, setForm, loading, onSubmit }) => {
       <LightField label="Team Size" name="team" value={form.team} onChange={on} placeholder="e.g. 25 to 50" testid="corp-field-team" />
       <LightTextarea label="Goals for Your Team" name="goals" value={form.goals} onChange={on} rows={3} placeholder="e.g. reduce burnout, improve focus, build cohesion" testid="corp-field-goals" />
       <WhatHappensNext />
+      {securityFields}
       <div className="md:col-span-2 mt-1">
         <button
           type="submit"
