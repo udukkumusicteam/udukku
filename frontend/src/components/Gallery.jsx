@@ -5,47 +5,47 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 // Photographs from life at Udukku. All served from local /assets/images/events/.
 const PHOTOS = [
   {
-    src: '/assets/images/events/community-listening-circle.jpg',
+    src: '/assets/images/events/community-listening-circle.webp',
     alt: 'Musicians performing live on tabla, harmonium and sitar at an Udukku music session.',
     caption: 'Shared moments',
   },
   {
-    src: '/assets/images/events/gathering-in-the-round.jpg',
+    src: '/assets/images/events/gathering-in-the-round.webp',
     alt: 'A woman helping a young girl sing into a microphone at an Udukku music event.',
     caption: 'In harmony',
   },
   {
-    src: '/assets/images/events/before-the-first-note.jpg',
+    src: '/assets/images/events/before-the-first-note.webp',
     alt: 'Udukku "The Music in You" logo board on an easel.',
     caption: 'Stories we carry',
   },
   {
-    src: '/assets/images/events/student-masterclass.jpg',
+    src: '/assets/images/events/student-masterclass.webp',
     alt: 'A man playing a flute while seated on a cushion, with Indian string instruments behind him',
     caption: 'A glimpse of joy',
   },
   {
-    src: '/assets/images/events/cultural-evening.jpg',
+    src: '/assets/images/events/cultural-evening.webp',
     alt: 'A group of people posing with the Udukku logo board at an evening music event.',
     caption: 'Memories in motion',
   },
   {
-    src: '/assets/images/events/indian-classical-evening.jpg',
+    src: '/assets/images/events/indian-classical-evening.webp',
     alt: 'A man playing the harmonium beside a man playing the flute, with a sitar in the foreground.',
     caption: 'Together in rhythm',
   },
   {
-    src: '/assets/images/events/workshop-in-session.jpg',
+    src: '/assets/images/events/workshop-in-session.webp',
     alt: 'Smiling audience gathered at an Udukku community music event.',
     caption: 'Quiet between the notes',
   },
   {
-    src: '/assets/images/events/the-closing-bow.jpg',
+    src: '/assets/images/events/the-closing-bow.webp',
     alt: 'A woman speaking into a microphone at an Udukku open mic, in front of an Udukku banner.',
     caption: 'Moments that matter',
   },
   {
-    src: '/assets/images/events/between-the-ragas.jpg',
+    src: '/assets/images/events/between-the-ragas.webp',
     alt: 'A guitarist plays as a woman and a young girl sing into microphones at an Udukku event.',
     caption: 'Captured memories',
   },
