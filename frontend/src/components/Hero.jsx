@@ -69,23 +69,7 @@ export const Hero = () => {
           className="reveal mt-5 max-w-xl text-base md:text-lg text-white/85 leading-relaxed"
           style={{ transitionDelay: '180ms' }}
         >
-          Explore{' '}
-          <Link
-            to="/services/online-music-classes"
-            className="font-medium text-white underline underline-offset-4 transition-colors hover:text-cream"
-          >
-            online music learning
-          </Link>{' '}
-          at your own pace through neuroscience-backed sessions that support
-          creativity,{' '}
-          <Link
-            to="/services/music-meditation"
-            className="font-medium text-white underline underline-offset-4 transition-colors hover:text-cream"
-          >
-            cognitive wellbeing
-          </Link>
-          , and the simple joy of learning.
-        
+          Explore online music learning at your own pace through neuroscience-backed sessions that support creativity, cognitive wellbeing, and the simple joy of learning.
         </p>
 
         <div

@@ -31,11 +31,7 @@ export const STATS = [
     title: 'Music journeys shaped',
     body: (
       <>
-        from{' '}
-        <Link to="/services/online-music-classes" className={orangeLinkCls}>
-          1:1 lessons
-        </Link>{' '}
-        to a 35-student exam stress workshop
+        from 1:1 lessons to a 35-student exam stress workshop
       </>
     ),
   },
@@ -44,11 +40,7 @@ export const STATS = [
     title: 'Attendees reached',
     body: (
       <>
-        across 4 experiences from{' '}
-        <Link to="/services/music-workshops-events" className={orangeLinkCls}>
-          workshops &amp; open mics
-        </Link>{' '}
-        to immersive music experiences
+        across 4 experiences from workshops &amp; open mics to immersive music experiences
       </>
     ),
   },
@@ -69,18 +61,14 @@ export const VISION_MISSION = {
     body:
       ' A world where music belongs to everyone, opening doors to learning, healing, connection, and growth.',
   },
-  mission: {
-    title: 'Our Mission',
-    body: (
-      <>
-        To break barriers to{' '}
-        <Link to="/services/online-music-classes" className={whiteLinkCls}>
-          music education
-        </Link>{' '}
-        by connecting people with the right teachers, tools, and ways to learn.
-      </>
-    ),
-  },
+mission: {
+  title: 'Our Mission',
+  body: (
+    <>
+      To break barriers to music education by connecting people with the right teachers, tools, and ways to learn.
+    </>
+  ),
+},
 };
 
 export const TUTORS = [
