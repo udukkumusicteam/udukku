@@ -23,6 +23,7 @@ import ServiceHero from '../../components/services/ServiceHero';
 import ServiceCTA from '../../components/services/ServiceCTA';
 import BrandIcon from '../../components/BrandIcon';
 import { sessionBookingsService } from '../../services/supabase';
+import { useFormProtection } from '../../components/FormProtection';
 
 const FEATURES = [
   { icon: Heart, title: 'Regular Check-ins', body: "We check in on you, one on one, so your practice never goes unnoticed. Showing up is easier when someone's actually paying attention." },
@@ -287,6 +288,7 @@ export default function MusicRoom() {
   const [selected, setSelected] = useState('habit-24');
   const [loading, setLoading] = useState(false);
   const [ok, setOk] = useState(false);
+  const formProtection = useFormProtection();
   const [form, setForm] = useState({
     name: '',
     whatsapp: '',
@@ -327,6 +329,8 @@ export default function MusicRoom() {
         frequency: form.frequency,
         preferredTime: timeLabel,
         notes: `Selected plan: ${plan?.name}\nFrequency (label): ${freqLabel}`,
+        captchaToken: formProtection.captchaToken,
+        honeypot: formProtection.honeypot,
       });
       setOk(true);
       setForm({ name: '', whatsapp: '', location: '', frequency: '', time: '' });
@@ -334,6 +338,7 @@ export default function MusicRoom() {
     } catch (err) {
       toast.error(err.message || 'Something went wrong. Please try again.');
     } finally {
+      formProtection.reset();
       setLoading(false);
     }
   };
@@ -726,6 +731,8 @@ export default function MusicRoom() {
                   next steps, tutor availability, and session details.
                 </p>
               </div>
+
+              {formProtection.fields}
 
               <div className="md:col-span-2 mt-1">
                 <button

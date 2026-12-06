@@ -1,0 +1,4 @@
+[functions.submit-public-form]
+# This is a public website endpoint; Turnstile, origin checks, server-side
+# validation, and rate limiting are enforced inside the function itself.
+verify_jwt = false
